@@ -10,27 +10,42 @@ updates:
     rebase-strategy: "auto"
     labels:
       - "dependencies"
-      - "automerge"
     groups:
-      codeql-action:
+      security-updates:
+        applies-to: "security-updates"
         patterns:
-          - "github/codeql-action/*"
+          - "*"
+      routine-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore"
       include: "scope"
 
-  - package-ecosystem: "pip"
-    directory: "/"
+  - package-ecosystem: "npm"
+    directory: "/workers/repository-mirror"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "02:50"
+      interval: "daily"
+      time: "03:00"
       timezone: "Asia/Shanghai"
     open-pull-requests-limit: 5
     rebase-strategy: "auto"
     labels:
       - "dependencies"
-      - "automerge"
+    groups:
+      security-updates:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+      routine-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     commit-message:
       prefix: "chore"
       include: "scope"
