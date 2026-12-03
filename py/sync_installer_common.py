@@ -15,12 +15,18 @@ FULL_INSTALLER = ROOT / "shell" / "install_openclash_dev_update.sh"
 
 # The full installer is canonical for every helper used by both entrypoints.
 SHARED_FUNCTIONS = {
+    "init_terminal",
+    "append_log",
     "print_line",
     "print_step",
+    "ui_field",
     "log_info",
     "log_warn",
     "log_error",
     "log_ok",
+    "run_logged",
+    "show_log_excerpt",
+    "print_failure_summary",
     "die",
     "logo",
     "restore_feed",
@@ -36,6 +42,11 @@ SHARED_FUNCTIONS = {
     "install_dependencies",
     "check_required_commands",
     "curl_download",
+    "file_size_bytes",
+    "file_sha256",
+    "base64_sha256_to_hex",
+    "parse_jsdelivr_package_metadata",
+    "fetch_package_integrity_metadata",
     "fetch_package_refs_route",
     "fetch_package_branch_sha",
     "download_commit_file",
@@ -63,7 +74,6 @@ SHARED_FUNCTIONS = {
 
 @dataclass(frozen=True)
 class ShellFunction:
-    name: str
     start: int
     end: int
     content: str
@@ -75,7 +85,6 @@ def extract_functions(content: str) -> dict[str, ShellFunction]:
     for index, match in enumerate(starts):
         end = starts[index + 1].start() if index + 1 < len(starts) else len(content)
         functions[match.group(1)] = ShellFunction(
-            name=match.group(1),
             start=match.start(),
             end=end,
             content=content[match.start() : end].rstrip() + "\n\n",

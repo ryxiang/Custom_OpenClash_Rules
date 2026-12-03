@@ -3,6 +3,11 @@
 # REPO: https://github.com/Aethersailor/Custom_OpenClash_Rules
 # 强制代理列表，来自个人收集
 
+# Tailscale website
+DOMAIN,tailscale.com
+DOMAIN,www.tailscale.com
+DOMAIN,ts.net
+
 # OpenClash 首页 IP 地址探测
 DOMAIN-SUFFIX,ip.sb
 DOMAIN-SUFFIX,ipify.org
@@ -13,6 +18,7 @@ DOMAIN-SUFFIX,googleapis.cn
 DOMAIN-SUFFIX,xn--ngstr-lra8j.com
 # Google 相关
 DOMAIN-SUFFIX,mtalk.google.com
+DOMAIN-SUFFIX,gstatic.com
 # PS5 STUN
 DOMAIN-SUFFIX,stun.playstation.net
 # 嵌入式相关
@@ -26,6 +32,8 @@ DOMAIN-SUFFIX,cloudsync-prod.s3.us-east-1.amazonaws.com
 DOMAIN-SUFFIX,hoyolab.com
 # OneDrive 网页版
 DOMAIN-SUFFIX,onedrive.live.com
+# Internet Archive
+IP-CIDR,207.241.224.2/32,no-resolve
 # 其他
 DOMAIN-SUFFIX,7pzzv.us
 DOMAIN-SUFFIX,hoyoverse.com
