@@ -18,6 +18,9 @@
      Fallback 模板里那些很长的“排除六大地区”正则模式也随之去掉。
   5. 「🇼🇸 台湾节点」改名「🇹🇼 台湾节点」（匹配正则里仍保留 🇼🇸，兼容旧命名）。
   6. 个别业务组的地区节点顺序自定义，见 REGION_ORDER。
+  7. 新增「🔗 前置节点」（url-test）：全部机场节点、排除住宅/家宽关键词，
+     配合 OpenClash 覆写模块给静态住宅节点补 dialer-proxy 用（链式代理第一跳）。
+     排除词直接复用 🏠 家宽节点 的关键词，上游改了家宽正则它也自动跟着变。
 
 运行： python3 ryxiang/build_templates.py
 """
@@ -54,6 +57,7 @@ TW_NEW = "🇹🇼 台湾节点"
 PT_GROUP = "⏬ PT站点"
 OTHERS_GROUP = "🌐 其他地区"
 HOME_GROUP = "🏠 家宽节点"
+FRONT_GROUP = "🔗 前置节点"
 DIRECT_GROUP = "🎯 全球直连"
 MANUAL_GROUP = "🚀 手动选择"
 
@@ -209,7 +213,7 @@ def pattern_inner(pattern, label):
 
 
 def make_region_extra_groups(groups_by_name, full_groups):
-    """生成 🌐 其他地区 与 🏠 家宽节点 两个 url-test 组。"""
+    """生成 🌐 其他地区 / 🏠 家宽节点 / 🔗 前置节点 三个 url-test 组。"""
     parts = []
     for name in REGION_GROUPS:
         if name not in groups_by_name:
@@ -218,16 +222,18 @@ def make_region_extra_groups(groups_by_name, full_groups):
     home = full_groups.get(HOME_GROUP)
     if not home:
         raise BuildError("Full 模板里没找到 %s 组" % HOME_GROUP)
-    home_pat = home[2]
-    parts.append(pattern_inner(home_pat, HOME_GROUP))
+    home_inner = pattern_inner(home[2], HOME_GROUP)
 
-    others_pat = "(?i)^(?!.*(?:" + "|".join(parts) + ")).*$"
+    others_pat = "(?i)^(?!.*(?:" + "|".join(parts + [home_inner]) + ")).*$"  # 其他地区也要排除家宽/住宅
+    # 前置节点：排除 家宽/住宅 关键词（复用家宽组正则），即全部机场真节点
+    front_pat = "(?i)^(?!.*(?:" + home_inner + ")).*$"
     ref = groups_by_name[REGION_GROUPS[0]]
     url, params = ref[3], ref[4]  # 与地区组相同的测速地址 / 参数
 
     others = ["custom_proxy_group=" + OTHERS_GROUP, "url-test", others_pat, url, params]
-    home_def = ["custom_proxy_group=" + HOME_GROUP, "url-test", home_pat, url, params]
-    return others, home_def
+    home_def = ["custom_proxy_group=" + HOME_GROUP, "url-test", home[2], url, params]
+    front = ["custom_proxy_group=" + FRONT_GROUP, "url-test", front_pat, url, params]
+    return others, home_def, front
 
 
 # --------------------------------------------------------------------------- #
@@ -255,11 +261,12 @@ def build(base_path: pathlib.Path, full_path: pathlib.Path, out_path: pathlib.Pa
     names = {n for n, _ in new_groups}
     names.add(PT_GROUP)  # 台湾组改名后 = 🇹🇼 台湾节点
 
-    # 其他地区 / 家宽 的定义（只依赖地区组，先把它们算出来）
+    # 其他地区 / 家宽 / 前置 的定义（只依赖地区组，先把它们算出来）
     by_name = {n: f for n, f in new_groups}
-    others_def, home_def = make_region_extra_groups(by_name, full_groups)
+    others_def, home_def, front_def = make_region_extra_groups(by_name, full_groups)
     names.add(OTHERS_GROUP)
     names.add(HOME_GROUP)
+    names.add(FRONT_GROUP)
 
     # 插入 PT 组：放在 🎮 Steam 后面
     pt_fields = make_pt_group(full_groups, names - {PT_GROUP}, variant)
@@ -268,9 +275,9 @@ def build(base_path: pathlib.Path, full_path: pathlib.Path, out_path: pathlib.Pa
         idx = next((i for i, (n, _) in enumerate(new_groups) if n == "🚀 测速工具"), len(new_groups)) - 1
     new_groups.insert(idx + 1, (PT_GROUP, pt_fields))
 
-    # 插入 其他地区 / 家宽：放在 🎯 全球直连 前面
+    # 插入 其他地区 / 家宽 / 前置：放在 🎯 全球直连 前面
     idx = next((i for i, (n, _) in enumerate(new_groups) if n == GROUP_BEFORE_NAME), len(new_groups))
-    new_groups[idx:idx] = [(OTHERS_GROUP, others_def), (HOME_GROUP, home_def)]
+    new_groups[idx:idx] = [(OTHERS_GROUP, others_def), (HOME_GROUP, home_def), (FRONT_GROUP, front_def)]
 
     group_lines = ["`".join(f) for _, f in new_groups]
     out_lines = lines[:start] + group_lines + lines[end:]
@@ -301,9 +308,14 @@ def verify_template(out_path: pathlib.Path, kind: str):
             if target not in groups and target not in builtin:
                 raise BuildError("%s 里有规则指向不存在的组：%s" % (out_path.name, target))
 
-    for req in (PT_GROUP, OTHERS_GROUP, HOME_GROUP, TW_NEW):
+    for req in (PT_GROUP, OTHERS_GROUP, HOME_GROUP, FRONT_GROUP, TW_NEW):
         if req not in groups:
             raise BuildError("%s 缺少策略组：%s" % (out_path.name, req))
+
+    # 前置节点组必须排除住宅/家宽关键词（防链式回环），结构上由生成保证，这里兑底
+    front_pat = groups[FRONT_GROUP][2]
+    if not front_pat.startswith("(?i)^(?!.*(?:") or "住宅" not in front_pat or "家宽" not in front_pat:
+        raise BuildError("%s 的 %s 正则未排除住宅/家宽关键词：%s" % (out_path.name, FRONT_GROUP, front_pat[:60]))
 
     pt_refs = [x[2:] for x in groups[PT_GROUP][2:] if x.startswith("[]")]
     if not pt_refs or pt_refs[0] != DIRECT_GROUP:
