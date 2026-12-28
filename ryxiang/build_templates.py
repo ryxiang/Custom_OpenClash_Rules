@@ -59,7 +59,6 @@ OTHERS_GROUP = "🌐 其他地区"
 HOME_GROUP = "🏠 家宽节点"
 DIRECT_GROUP = "🎯 全球直连"
 MANUAL_GROUP = "🚀 手动选择"
-FAILOVER_GROUP = "🚀 故障转移"
 
 # 流媒体组：🇭🇰 香港节点 固定第二位（其余成员相对顺序不变）
 STREAM_HK_SECOND = (
