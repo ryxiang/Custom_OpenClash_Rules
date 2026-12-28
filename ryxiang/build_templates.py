@@ -18,6 +18,10 @@
      Fallback 模板里那些很长的“排除六大地区”正则模式也随之去掉。
   5. 「🇼🇸 台湾节点」改名「🇹🇼 台湾节点」（匹配正则里仍保留 🇼🇸，兼容旧命名）。
   6. 个别业务组的地区节点顺序自定义，见 REGION_ORDER。
+  7. 流媒体组（Netflix/HBO/DisneyPlus/AppleTV+/PrimeVideo/Spotify/Emby）：
+     🇭🇰 香港节点固定第二位（见 STREAM_HK_SECOND）。
+  8. 🐟 漏网之鱼：🎯 全球直连固定第一位（见 DIRECT_FIRST_GROUPS）。
+  9. （仅 Fallback）🚀 故障转移：末尾补 `.*` 全量节点兜底（见 FAILOVER_TAIL_ALL）。
 
 运行： python3 ryxiang/build_templates.py
 """
@@ -56,6 +60,26 @@ OTHERS_GROUP = "🌐 其他地区"
 HOME_GROUP = "🏠 家宽节点"
 DIRECT_GROUP = "🎯 全球直连"
 MANUAL_GROUP = "🚀 手动选择"
+FAILOVER_GROUP = "🚀 故障转移"
+
+# 流媒体组：🇭🇰 香港节点 固定第二位（其余成员相对顺序不变）
+STREAM_HK_SECOND = (
+    "🎥 Netflix",
+    "🎥 HBO",
+    "🎥 DisneyPlus",
+    "🎥 AppleTV+",
+    "🎥 PrimeVideo",
+    "🎻 Spotify",
+    "🎥 Emby",
+)
+
+# 这些组：🎯 全球直连 固定第一位
+DIRECT_FIRST_GROUPS = (
+    "🐟 漏网之鱼",
+)
+
+# （仅 Fallback）这个组末尾补 `.*` 全量节点兜底
+FAILOVER_TAIL_ALL = (FAILOVER_GROUP,)
 
 # 自选地区节点组顺序（没列出的业务组沿用上游基础模板顺序）
 REGION_ORDER = {
@@ -176,6 +200,24 @@ def transform_group(name, fields, variant):
     if kr in body and ("[]" + OTHERS_GROUP) not in body:
         k = body.index(kr)
         body = body[: k + 1] + ["[]" + OTHERS_GROUP, "[]" + HOME_GROUP] + body[k + 1 :]
+
+    # 9. （仅 Fallback）故障转移组末尾补 `.*`：插在测速 URL 之前（全量节点兑底）
+    if variant == "fallback" and name in FAILOVER_TAIL_ALL:
+        pos = next((i for i, x in enumerate(body) if not x.startswith("[]")), len(body))
+        if ".*" not in body:
+            body.insert(pos, ".*")
+
+    # 7. 流媒体组：香港固定第二位
+    if name in STREAM_HK_SECOND:
+        hk = "[]" + REGION_GROUPS[0]
+        body = [x for x in body if x != hk]
+        body.insert(1 if len(body) > 1 else len(body), hk)
+
+    # 8. 全球直连固定第一位的组
+    if name in DIRECT_FIRST_GROUPS:
+        d = "[]" + DIRECT_GROUP
+        body = [x for x in body if x != d]
+        body.insert(0, d)
 
     return fields[:2] + body
 
@@ -305,6 +347,29 @@ def verify_template(out_path: pathlib.Path, kind: str):
         if req not in groups:
             raise BuildError("%s 缺少策略组：%s" % (out_path.name, req))
 
+    # 7. 流媒体组：香港必须第二位
+    for name in STREAM_HK_SECOND:
+        if name not in groups:
+            raise BuildError("%s 缺少流媒体组：%s" % (out_path.name, name))
+        refs = [x[2:] for x in groups[name][2:] if x.startswith("[]")]
+        if len(refs) < 2 or refs[1] != REGION_GROUPS[0]:
+            raise BuildError("%s 的 %s 第二项不是 %s：%s" % (out_path.name, name, REGION_GROUPS[0], refs[:3]))
+
+    # 8. 漏网之鱼：全球直连必须第一位
+    for name in DIRECT_FIRST_GROUPS:
+        refs = [x[2:] for x in groups[name][2:] if x.startswith("[]")]
+        if not refs or refs[0] != DIRECT_GROUP:
+            raise BuildError("%s 的 %s 第一项不是 %s：%s" % (out_path.name, name, DIRECT_GROUP, refs[:2]))
+
+    # 9. （仅 Fallback）故障转移：`.*` 必须在测速 URL 之前、其后不允许再有条目引用
+    if kind == "fallback":
+        body = groups[FAILOVER_GROUP][2:]
+        if ".*" not in body:
+            raise BuildError("%s 的 %s 缺少 `.*` 全量节点兑底" % (out_path.name, FAILOVER_GROUP))
+        i = body.index(".*")
+        if any(x.startswith("[]") for x in body[i + 1 :]):
+            raise BuildError("%s 的 %s 的 `.*` 后面还有条目引用：%s" % (out_path.name, FAILOVER_GROUP, body[i + 1 :]))
+
     pt_refs = [x[2:] for x in groups[PT_GROUP][2:] if x.startswith("[]")]
     if not pt_refs or pt_refs[0] != DIRECT_GROUP:
         raise BuildError("%s 的 %s 第一个选项不是 %s：%s" % (out_path.name, PT_GROUP, DIRECT_GROUP, pt_refs[:2]))
@@ -322,11 +387,11 @@ def verify_template(out_path: pathlib.Path, kind: str):
 
 def main() -> int:
     outs = [
-        build(BASE_CLASH, FULL_CLASH, OUT_CLASH, "clash"),
-        build(BASE_FALLBACK, FULL_FALLBACK, OUT_FALLBACK, "fallback"),
+        (build(BASE_CLASH, FULL_CLASH, OUT_CLASH, "clash"), "clash"),
+        (build(BASE_FALLBACK, FULL_FALLBACK, OUT_FALLBACK, "fallback"), "fallback"),
     ]
-    for p in outs:
-        verify_template(p, "")
+    for p, kind in outs:
+        verify_template(p, kind)
         print("已生成并校验 %s" % p.relative_to(ROOT))
     return 0
 
