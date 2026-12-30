@@ -9,6 +9,8 @@
 | `build_templates.py` | 用上游基础模板生成 `cfg/ryxiang_Clash.ini` 和 `cfg/ryxiang_Clash_Fallback.ini`（末尾自动调用 `build_verge_script.py`） |
 | `build_verge_script.py` | 从 `cfg/ryxiang_Clash.ini` 自动生成 Clash Verge 全局扩展脚本 `verge_global_script.js`（INI 变更后 JS 同步重建） |
 | `verge_global_script.js` | Clash Verge 全局脚本（自动生成，勿手改）：规则/策略组对齐 ryxiang 模板，含住宅链式、RX_ALL_NODES 展开、空组兑底、AI 两组住宅置顶；粘贴到 Verge → 全局扩展脚本使用 |
+| `build_yaml_template.py` | 从 `cfg/ryxiang_Clash.ini` 自动生成 mihomo 原生 YAML 手机模板 `ryxiang_mobile.yaml`（INI 变更后同步重建） |
+| `ryxiang_mobile.yaml` | 手机端（ClashBox / CMFA 等）直接导入的配置模板（自动生成，勿手改）：组用 mihomo 原生 filter/include-all，订阅走 proxy-providers（导入后编辑填机场订阅 URL），不依赖客户端内置转换器 |
 | `sync_upstream.py` | 把上游快照同步进本仓库（除 ryxiang 自维护部分外，全部按上游覆盖） |
 | `../.github/workflows/sync-upstream-ryxiang.yml` | GitHub Actions 工作流：定时 / 手动触发「同步上游 → 重建模板与 Verge 脚本 → 提交」 |
 

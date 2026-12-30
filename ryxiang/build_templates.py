@@ -382,6 +382,14 @@ def main() -> int:
     )
     if r.returncode != 0:
         raise BuildError("生成 ryxiang/verge_global_script.js 失败")
+
+    # 生成手机端 mihomo 原生 YAML 模板（INI 定制变更后同步重建）
+    r = subprocess.run(
+        [sys.executable, str(pathlib.Path(__file__).resolve().parent / "build_yaml_template.py")],
+        cwd=str(ROOT),
+    )
+    if r.returncode != 0:
+        raise BuildError("生成 ryxiang/ryxiang_mobile.yaml 失败")
     return 0
 
 
