@@ -6,7 +6,7 @@
 //   * 规则 / 策略组 / rule-providers 与 cfg/ryxiang_Clash.ini 一致；
 //   * 住宅链式：独立组「🏠 静态住宅 IP」+ 🤖 ChatGPT / 🤖 AI服务 置顶，不进 家宽/手动/自动选择；
 //   * select 组的 RX_ALL_NODES 占位运行时展开为全部订阅节点（等价于模板里的 `.*`）；
-//   * url-test 组按 filter 正则填充成员；某地区无节点时兜底 DIRECT，保证配置可载入。
+//   * url-test 组用 mihomo 原生 filter/include-all 收节点（内核 Go regexp 原生支持 lookbehind，脚本引擎零正则依赖）；
 
 const RX_RULE_PROVIDERS = {
   "rx_Custom_Direct_Domain": {
@@ -76,7 +76,7 @@ const RX_RULE_PROVIDERS = {
 
 const RX_RULES = [
   "GEOSITE,private,🎯 全球直连",
-  "GEOIP,private,no-resolve,🎯 全球直连",
+  "GEOIP,private,🎯 全球直连,no-resolve",
   "RULE-SET,rx_Custom_Direct_Domain,🎯 全球直连",
   "RULE-SET,rx_Custom_Direct_Classical_IP,🎯 全球直连",
   "RULE-SET,rx_Custom_Proxy_Domain,🚀 手动选择",
@@ -112,13 +112,13 @@ const RX_RULES = [
   "GEOSITE,category-ecommerce,🛒 国外电商",
   "GEOSITE,category-pt,⏬ PT站点",
   "GEOSITE,gfw,🚀 手动选择",
-  "GEOIP,telegram,no-resolve,💬 即时通讯",
-  "GEOIP,twitter,no-resolve,🌐 社交媒体",
-  "GEOIP,facebook,no-resolve,🌐 社交媒体",
-  "GEOIP,google,no-resolve,🇬 谷歌服务",
-  "GEOIP,netflix,no-resolve,🎥 Netflix",
+  "GEOIP,telegram,💬 即时通讯,no-resolve",
+  "GEOIP,twitter,🌐 社交媒体,no-resolve",
+  "GEOIP,facebook,🌐 社交媒体,no-resolve",
+  "GEOIP,google,🇬 谷歌服务,no-resolve",
+  "GEOIP,netflix,🎥 Netflix,no-resolve",
   "GEOSITE,cn,🎯 全球直连",
-  "GEOIP,cn,no-resolve,🎯 全球直连",
+  "GEOIP,cn,🎯 全球直连,no-resolve",
   "RULE-SET,rx_Custom_Port_Direct,🔀 非标端口",
   "MATCH,🐟 漏网之鱼"
 ];
@@ -143,10 +143,11 @@ const RX_PROXY_GROUPS = [
  {
   "name": "♻️ 自动选择",
   "type": "url-test",
-  "filter": ".*",
+  "filter": "(?i)^(?!.*静态住宅 IP).*",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "💬 即时通讯",
@@ -587,7 +588,8 @@ const RX_PROXY_GROUPS = [
   "filter": "(?i)(?:🇭🇰|港|Hong ?Kong|九龙|Kowloon|新界|沙田|荃湾|葵涌|(?<![a-z])(?:HK|HKG)(?![a-z]))",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🇺🇸 美国节点",
@@ -595,7 +597,8 @@ const RX_PROXY_GROUPS = [
   "filter": "(?i)(?:🇺🇸|美|波特兰|达拉斯|俄勒冈|俄勒岡|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|纽约|纽纽|亚特兰大|迈阿密|华盛顿|United ?States|America|(?<![a-z])(?:US|USA|JFK|EWR|IAD|ATL|ORD|MIA|NYC|LAX|SFO|SEA|DFW|SJC)(?![a-z]))",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🇯🇵 日本节点",
@@ -603,7 +606,8 @@ const RX_PROXY_GROUPS = [
   "filter": "(?i)(?:🇯🇵|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|(?<!尼|-)日|Japan|关西|Kansai|(?<![a-z])(?:JP|JPN|NRT|HND|KIX|TYO|OSA)(?![a-z]))",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🇸🇬 新加坡节点",
@@ -611,7 +615,8 @@ const RX_PROXY_GROUPS = [
   "filter": "(?i)(?:🇸🇬|(?<!隆)坡|狮城|Singapore|(?<![a-z])(?:SG|SIN)(?![a-z]))",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🇹🇼 台湾节点",
@@ -619,7 +624,8 @@ const RX_PROXY_GROUPS = [
   "filter": "(?i)(?:🇹🇼|🇼🇸|台|臺|新北|彰化|Taiwan|(?<![a-z])(?:TW|TWN|TPE|ROC)(?![a-z]))",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🇰🇷 韩国节点",
@@ -627,23 +633,26 @@ const RX_PROXY_GROUPS = [
   "filter": "(?i)(?:🇰🇷|Korea|首尔|韩|韓|春川|Chuncheon|(?<![a-z])(?:KR|KOR|ICN)(?![a-z]))",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🌐 其他地区",
   "type": "url-test",
-  "filter": "(?i)^(?!.*(?:🇭🇰|港|Hong ?Kong|九龙|Kowloon|新界|沙田|荃湾|葵涌|(?<![a-z])(?:HK|HKG)(?![a-z])|🇺🇸|美|波特兰|达拉斯|俄勒冈|俄勒岡|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|纽约|纽纽|亚特兰大|迈阿密|华盛顿|United ?States|America|(?<![a-z])(?:US|USA|JFK|EWR|IAD|ATL|ORD|MIA|NYC|LAX|SFO|SEA|DFW|SJC)(?![a-z])|🇯🇵|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|(?<!尼|-)日|Japan|关西|Kansai|(?<![a-z])(?:JP|JPN|NRT|HND|KIX|TYO|OSA)(?![a-z])|🇸🇬|(?<!隆)坡|狮城|Singapore|(?<![a-z])(?:SG|SIN)(?![a-z])|🇹🇼|🇼🇸|台|臺|新北|彰化|Taiwan|(?<![a-z])(?:TW|TWN|TPE|ROC)(?![a-z])|🇰🇷|Korea|首尔|韩|韓|春川|Chuncheon|(?<![a-z])(?:KR|KOR|ICN)(?![a-z])|家宽|家庭宽带|住宅|Residential)).*$",
+  "filter": "(?i)^(?!.*静态住宅 IP)(?!.*(?:🇭🇰|港|Hong ?Kong|九龙|Kowloon|新界|沙田|荃湾|葵涌|(?<![a-z])(?:HK|HKG)(?![a-z])|🇺🇸|美|波特兰|达拉斯|俄勒冈|俄勒岡|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|纽约|纽纽|亚特兰大|迈阿密|华盛顿|United ?States|America|(?<![a-z])(?:US|USA|JFK|EWR|IAD|ATL|ORD|MIA|NYC|LAX|SFO|SEA|DFW|SJC)(?![a-z])|🇯🇵|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|(?<!尼|-)日|Japan|关西|Kansai|(?<![a-z])(?:JP|JPN|NRT|HND|KIX|TYO|OSA)(?![a-z])|🇸🇬|(?<!隆)坡|狮城|Singapore|(?<![a-z])(?:SG|SIN)(?![a-z])|🇹🇼|🇼🇸|台|臺|新北|彰化|Taiwan|(?<![a-z])(?:TW|TWN|TPE|ROC)(?![a-z])|🇰🇷|Korea|首尔|韩|韓|春川|Chuncheon|(?<![a-z])(?:KR|KOR|ICN)(?![a-z])|家宽|家庭宽带|住宅|Residential)).*$",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🏠 家宽节点",
   "type": "url-test",
-  "filter": "(?i)(?:家宽|家庭宽带|住宅|Residential)",
+  "filter": "(?i)^(?!.*静态住宅 IP)(?:家宽|家庭宽带|住宅|Residential)",
   "url": "https://www.gstatic.com/generate_204",
   "interval": 300,
-  "tolerance": 50
+  "tolerance": 50,
+  "include-all": true
  },
  {
   "name": "🎯 全球直连",
@@ -691,82 +700,37 @@ function main(config, profileName) {
     .filter(p => p && p.name && p.name !== RESI.name)
     .map(p => p.name);
 
-  if (names.length > 0) {
-    let chain = config["proxy-groups"].find(g => g.name === CHAIN_NAME);
-    if (!chain) {
-      chain = { name: CHAIN_NAME, type: "url-test", url: "https://www.gstatic.com/generate_204", interval: 300, tolerance: 50 };
-      config["proxy-groups"].push(chain);
-    }
-
-    // 写入 / 更新住宅节点
-    const idx = config.proxies.findIndex(p => p && p.name === RESI.name);
-    if (idx > -1) config.proxies[idx] = RESI;
-    else config.proxies.push(RESI);
-
-    // 前置链式组只放订阅节点（排除住宅，避免回环）
-    chain.proxies = names;
-
-    // select 组的 RX_ALL_NODES 占位 → 全部订阅节点（排除住宅）
-    for (const g of config["proxy-groups"]) {
-      if (g.type === "select" && g.proxies && g.proxies.includes("RX_ALL_NODES")) {
-        const rest = g.proxies.filter(n => n !== "RX_ALL_NODES");
-        g.proxies = rest.concat(names);
-      }
-    }
-
-    // 住宅独立组 + AI 两组置顶（不进 家宽/手动/自动选择）
-    if (!config["proxy-groups"].some(g => g.name === RESI_GROUP)) {
-      config["proxy-groups"].push({ name: RESI_GROUP, type: "select", proxies: [RESI.name] });
-    }
-    for (const g of config["proxy-groups"]) {
-      if (AI_GROUPS.includes(g.name)) {
-        g.proxies = (g.proxies || []).filter(n => n !== RESI.name && n !== RESI_GROUP);
-        g.proxies.unshift(RESI.name);
-      }
-    }
+  // 前置链式组（排除住宅；空订阅兜底 DIRECT，保证配置可载入）
+  let chain = config["proxy-groups"].find(g => g.name === CHAIN_NAME);
+  if (!chain) {
+    chain = { name: CHAIN_NAME, type: "url-test", url: "https://www.gstatic.com/generate_204", interval: 300, tolerance: 50 };
+    config["proxy-groups"].push(chain);
   }
+  chain.proxies = names.length ? names : ["DIRECT"];
 
-  // ===== 3. 按 filter 正则填充 url-test 组成员 =====
-  // 排除住宅节点；某地区无节点时兜底 DIRECT（内核禁止空成员组）
-  const allNames = config.proxies
-    .filter(p => p && p.name && p.name !== RESI.name)
-    .map(p => p.name);
+  // 写入 / 更新住宅节点
+  const idx = config.proxies.findIndex(p => p && p.name === RESI.name);
+  if (idx > -1) config.proxies[idx] = RESI;
+  else config.proxies.push(RESI);
 
-  // 后行断言兼容处理（供不支持 (?<!...) 的脚本引擎使用）；(?i) 转为 "i" 标志
-  function stripLookbehind(p) {
-    let out = "", i = 0;
-    while (i < p.length) {
-      if (p.substr(i, 4) === "(?<!") {
-        let depth = 1;
-        i += 4;
-        while (i < p.length && depth > 0) {
-          if (p[i] === "(") depth++;
-          else if (p[i] === ")") depth--;
-          i++;
-        }
-      } else {
-        out += p[i];
-        i++;
-      }
-    }
-    return out;
-  }
-
+  // select 组的 RX_ALL_NODES 占位 → 全部订阅节点（排除住宅；空订阅兜底 DIRECT）
+  const nodeNames = names.length ? names : ["DIRECT"];
   for (const g of config["proxy-groups"]) {
-    if (g.type !== "url-test" && g.type !== "fallback") continue;
-    if (g.name === CHAIN_NAME) continue;
-    let matched = [];
-    if (g.filter) {
-      try {
-        const pat = stripLookbehind(String(g.filter).replace(/^\(\?i\)/, ""));
-        const re = new RegExp(pat, "i");
-        matched = allNames.filter(n => re.test(n));
-      } catch (e) {
-        matched = [];
-      }
+    if (g.type === "select" && g.proxies && g.proxies.includes("RX_ALL_NODES")) {
+      const rest = g.proxies.filter(n => n !== "RX_ALL_NODES");
+      g.proxies = rest.concat(nodeNames);
     }
-    g.proxies = matched.length ? matched : ["DIRECT"];
-    delete g.filter;
+  }
+
+  // 住宅独立组 + AI 两组置顶（引用独立组，对齐 OpenClash 端设计）
+  if (!config["proxy-groups"].some(g => g.name === RESI_GROUP)) {
+    config["proxy-groups"].push({ name: RESI_GROUP, type: "select", proxies: [RESI.name] });
+  }
+  for (const g of config["proxy-groups"]) {
+    if (AI_GROUPS.includes(g.name)) {
+      g.proxies = (g.proxies || []).filter(n => n !== RESI.name && n !== RESI_GROUP);
+      g.proxies.unshift(RESI_GROUP);
+    }
   }
 
   return config;

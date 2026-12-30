@@ -98,6 +98,8 @@ def fmt_group(name: str, gtype: str, members: list, variant_url: str | None, par
     if tail_all:
         out.append("    include-all: true")
     if regex_parts:
+        # filter 组必须配 include-all（否则内核报 'use' or 'proxies' missing）
+        out.append("    include-all: true")
         out.append(f"    filter: '{regex_parts[0]}'")
     if variant_url:
         out.append(f"    url: '{variant_url}'")

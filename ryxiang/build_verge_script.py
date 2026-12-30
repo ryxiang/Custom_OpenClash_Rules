@@ -71,8 +71,10 @@ def build_providers_and_rules():
             if kind == "MATCH" or kind == "FINAL":
                 rules.append("MATCH,%s" % target)
             elif kind in ("GEOSITE", "GEOIP"):
-                rule = ",".join([kind, *parts[1:], target])
-                if kind == "GEOIP" and "no-resolve" not in rule:
+                # mihomo 格式：GEOIP,参数,策略组[,no-resolve]（no-resolve 必须在策略组后）
+                args = [p for p in parts[1:] if p != "no-resolve"]
+                rule = ",".join([kind, *args, target])
+                if kind == "GEOIP" and "no-resolve" in parts[1:]:
                     rule += ",no-resolve"
                 rules.append(rule)
             else:
@@ -93,6 +95,18 @@ def build_providers_and_rules():
         else:
             raise GenError("无法解析 ruleset：%s" % entry)
     return providers, rules
+
+
+def _exclude_resi(filter_str: str) -> str:
+    """在 filter 正则中加入住宅节点排除（住宅由 JS 独立成组，不进自动优选/家宽）。
+
+    Go regexp（mihomo filter）原样支持 lookbehind，这里只做前缀包装：
+    (?i)^(?!.*静态住宅 IP) + 去掉开头 ^ 后的原正则。
+    """
+    fi = filter_str[4:] if filter_str.startswith("(?i)") else filter_str
+    if fi.startswith("^"):
+        fi = fi[1:]
+    return "(?i)^(?!.*静态住宅 IP)" + fi
 
 
 def build_groups():
@@ -121,11 +135,18 @@ def build_groups():
         elif typ in ("url-test", "fallback"):
             if len(rest) < 3:
                 raise GenError("%s 组字段不足：%s" % (name, entry))
-            g = {"name": name, "type": typ, "filter": rest[0], "url": rest[-2]}
+            filt = rest[0]
+            g = {"name": name, "type": typ, "filter": filt, "url": rest[-2]}
             timing = rest[-1].split(",")
             g["interval"] = int(timing[0]) if timing[0] else 300
             if typ == "url-test" and timing[-1]:
                 g["tolerance"] = int(timing[-1])
+            # filter 组交给 mihomo 内核收节点（include-all + filter，Go regexp
+            # 原生支持 lookbehind），脚本引擎不做任何正则操作（Boa 兼容）。
+            g["include-all"] = True
+            # 自动优选 / 家宽组排除注入的住宅节点（住宅独立成组，仅进 AI 两组）
+            if name == "♻️ 自动选择" or "住宅" in filt or "家宽" in filt or "Residential" in filt:
+                g["filter"] = _exclude_resi(filt)
         else:
             raise GenError("未知组类型：%s（%s）" % (typ, name))
         groups.append(g)
@@ -140,7 +161,7 @@ JS_TEMPLATE = """// Clash Verge 全局扩展脚本（自动生成，勿手改）
 //   * 规则 / 策略组 / rule-providers 与 cfg/ryxiang_Clash.ini 一致；
 //   * 住宅链式：独立组「🏠 静态住宅 IP」+ 🤖 ChatGPT / 🤖 AI服务 置顶，不进 家宽/手动/自动选择；
 //   * select 组的 RX_ALL_NODES 占位运行时展开为全部订阅节点（等价于模板里的 `.*`）；
-//   * url-test 组按 filter 正则填充成员；某地区无节点时兜底 DIRECT，保证配置可载入。
+//   * url-test 组用 mihomo 原生 filter/include-all 收节点（内核 Go regexp 原生支持 lookbehind，脚本引擎零正则依赖）；
 
 const RX_RULE_PROVIDERS = __RULE_PROVIDERS__;
 
@@ -184,82 +205,37 @@ function main(config, profileName) {
     .filter(p => p && p.name && p.name !== RESI.name)
     .map(p => p.name);
 
-  if (names.length > 0) {
-    let chain = config["proxy-groups"].find(g => g.name === CHAIN_NAME);
-    if (!chain) {
-      chain = { name: CHAIN_NAME, type: "url-test", url: "https://www.gstatic.com/generate_204", interval: 300, tolerance: 50 };
-      config["proxy-groups"].push(chain);
-    }
-
-    // 写入 / 更新住宅节点
-    const idx = config.proxies.findIndex(p => p && p.name === RESI.name);
-    if (idx > -1) config.proxies[idx] = RESI;
-    else config.proxies.push(RESI);
-
-    // 前置链式组只放订阅节点（排除住宅，避免回环）
-    chain.proxies = names;
-
-    // select 组的 RX_ALL_NODES 占位 → 全部订阅节点（排除住宅）
-    for (const g of config["proxy-groups"]) {
-      if (g.type === "select" && g.proxies && g.proxies.includes("RX_ALL_NODES")) {
-        const rest = g.proxies.filter(n => n !== "RX_ALL_NODES");
-        g.proxies = rest.concat(names);
-      }
-    }
-
-    // 住宅独立组 + AI 两组置顶（不进 家宽/手动/自动选择）
-    if (!config["proxy-groups"].some(g => g.name === RESI_GROUP)) {
-      config["proxy-groups"].push({ name: RESI_GROUP, type: "select", proxies: [RESI.name] });
-    }
-    for (const g of config["proxy-groups"]) {
-      if (AI_GROUPS.includes(g.name)) {
-        g.proxies = (g.proxies || []).filter(n => n !== RESI.name && n !== RESI_GROUP);
-        g.proxies.unshift(RESI.name);
-      }
-    }
+  // 前置链式组（排除住宅；空订阅兜底 DIRECT，保证配置可载入）
+  let chain = config["proxy-groups"].find(g => g.name === CHAIN_NAME);
+  if (!chain) {
+    chain = { name: CHAIN_NAME, type: "url-test", url: "https://www.gstatic.com/generate_204", interval: 300, tolerance: 50 };
+    config["proxy-groups"].push(chain);
   }
+  chain.proxies = names.length ? names : ["DIRECT"];
 
-  // ===== 3. 按 filter 正则填充 url-test 组成员 =====
-  // 排除住宅节点；某地区无节点时兜底 DIRECT（内核禁止空成员组）
-  const allNames = config.proxies
-    .filter(p => p && p.name && p.name !== RESI.name)
-    .map(p => p.name);
+  // 写入 / 更新住宅节点
+  const idx = config.proxies.findIndex(p => p && p.name === RESI.name);
+  if (idx > -1) config.proxies[idx] = RESI;
+  else config.proxies.push(RESI);
 
-  // 后行断言兼容处理（供不支持 (?<!...) 的脚本引擎使用）；(?i) 转为 "i" 标志
-  function stripLookbehind(p) {
-    let out = "", i = 0;
-    while (i < p.length) {
-      if (p.substr(i, 4) === "(?<!") {
-        let depth = 1;
-        i += 4;
-        while (i < p.length && depth > 0) {
-          if (p[i] === "(") depth++;
-          else if (p[i] === ")") depth--;
-          i++;
-        }
-      } else {
-        out += p[i];
-        i++;
-      }
-    }
-    return out;
-  }
-
+  // select 组的 RX_ALL_NODES 占位 → 全部订阅节点（排除住宅；空订阅兜底 DIRECT）
+  const nodeNames = names.length ? names : ["DIRECT"];
   for (const g of config["proxy-groups"]) {
-    if (g.type !== "url-test" && g.type !== "fallback") continue;
-    if (g.name === CHAIN_NAME) continue;
-    let matched = [];
-    if (g.filter) {
-      try {
-        const pat = stripLookbehind(String(g.filter).replace(/^\\(\\?i\\)/, ""));
-        const re = new RegExp(pat, "i");
-        matched = allNames.filter(n => re.test(n));
-      } catch (e) {
-        matched = [];
-      }
+    if (g.type === "select" && g.proxies && g.proxies.includes("RX_ALL_NODES")) {
+      const rest = g.proxies.filter(n => n !== "RX_ALL_NODES");
+      g.proxies = rest.concat(nodeNames);
     }
-    g.proxies = matched.length ? matched : ["DIRECT"];
-    delete g.filter;
+  }
+
+  // 住宅独立组 + AI 两组置顶（引用独立组，对齐 OpenClash 端设计）
+  if (!config["proxy-groups"].some(g => g.name === RESI_GROUP)) {
+    config["proxy-groups"].push({ name: RESI_GROUP, type: "select", proxies: [RESI.name] });
+  }
+  for (const g of config["proxy-groups"]) {
+    if (AI_GROUPS.includes(g.name)) {
+      g.proxies = (g.proxies || []).filter(n => n !== RESI.name && n !== RESI_GROUP);
+      g.proxies.unshift(RESI_GROUP);
+    }
   }
 
   return config;

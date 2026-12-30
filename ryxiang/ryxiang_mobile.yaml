@@ -527,6 +527,7 @@ proxy-groups:
 
   - name: '🇭🇰 香港节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:🇭🇰|港|Hong ?Kong|九龙|Kowloon|新界|沙田|荃湾|葵涌|(?<![a-z])(?:HK|HKG)(?![a-z]))'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -535,6 +536,7 @@ proxy-groups:
 
   - name: '🇺🇸 美国节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:🇺🇸|美|波特兰|达拉斯|俄勒冈|俄勒岡|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|纽约|纽纽|亚特兰大|迈阿密|华盛顿|United ?States|America|(?<![a-z])(?:US|USA|JFK|EWR|IAD|ATL|ORD|MIA|NYC|LAX|SFO|SEA|DFW|SJC)(?![a-z]))'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -543,6 +545,7 @@ proxy-groups:
 
   - name: '🇯🇵 日本节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:🇯🇵|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|(?<!尼|-)日|Japan|关西|Kansai|(?<![a-z])(?:JP|JPN|NRT|HND|KIX|TYO|OSA)(?![a-z]))'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -551,6 +554,7 @@ proxy-groups:
 
   - name: '🇸🇬 新加坡节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:🇸🇬|(?<!隆)坡|狮城|Singapore|(?<![a-z])(?:SG|SIN)(?![a-z]))'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -559,6 +563,7 @@ proxy-groups:
 
   - name: '🇹🇼 台湾节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:🇹🇼|🇼🇸|台|臺|新北|彰化|Taiwan|(?<![a-z])(?:TW|TWN|TPE|ROC)(?![a-z]))'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -567,6 +572,7 @@ proxy-groups:
 
   - name: '🇰🇷 韩国节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:🇰🇷|Korea|首尔|韩|韓|春川|Chuncheon|(?<![a-z])(?:KR|KOR|ICN)(?![a-z]))'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -575,6 +581,7 @@ proxy-groups:
 
   - name: '🌐 其他地区'
     type: url-test
+    include-all: true
     filter: '(?i)^(?!.*(?:🇭🇰|港|Hong ?Kong|九龙|Kowloon|新界|沙田|荃湾|葵涌|(?<![a-z])(?:HK|HKG)(?![a-z])|🇺🇸|美|波特兰|达拉斯|俄勒冈|俄勒岡|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|纽约|纽纽|亚特兰大|迈阿密|华盛顿|United ?States|America|(?<![a-z])(?:US|USA|JFK|EWR|IAD|ATL|ORD|MIA|NYC|LAX|SFO|SEA|DFW|SJC)(?![a-z])|🇯🇵|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|(?<!尼|-)日|Japan|关西|Kansai|(?<![a-z])(?:JP|JPN|NRT|HND|KIX|TYO|OSA)(?![a-z])|🇸🇬|(?<!隆)坡|狮城|Singapore|(?<![a-z])(?:SG|SIN)(?![a-z])|🇹🇼|🇼🇸|台|臺|新北|彰化|Taiwan|(?<![a-z])(?:TW|TWN|TPE|ROC)(?![a-z])|🇰🇷|Korea|首尔|韩|韓|春川|Chuncheon|(?<![a-z])(?:KR|KOR|ICN)(?![a-z])|家宽|家庭宽带|住宅|Residential)).*$'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
@@ -583,6 +590,7 @@ proxy-groups:
 
   - name: '🏠 家宽节点'
     type: url-test
+    include-all: true
     filter: '(?i)(?:家宽|家庭宽带|住宅|Residential)'
     url: 'https://www.gstatic.com/generate_204'
     interval: 300
