@@ -6,9 +6,11 @@
 
 | 文件 | 作用 |
 | :--- | :--- |
-| `build_templates.py` | 用上游基础模板生成 `cfg/ryxiang_Clash.ini` 和 `cfg/ryxiang_Clash_Fallback.ini` |
+| `build_templates.py` | 用上游基础模板生成 `cfg/ryxiang_Clash.ini` 和 `cfg/ryxiang_Clash_Fallback.ini`（末尾自动调用 `build_verge_script.py`） |
+| `build_verge_script.py` | 从 `cfg/ryxiang_Clash.ini` 自动生成 Clash Verge 全局扩展脚本 `verge_global_script.js`（INI 变更后 JS 同步重建） |
+| `verge_global_script.js` | Clash Verge 全局脚本（自动生成，勿手改）：规则/策略组对齐 ryxiang 模板，含住宅链式、RX_ALL_NODES 展开、空组兑底、AI 两组住宅置顶；粘贴到 Verge → 全局扩展脚本使用 |
 | `sync_upstream.py` | 把上游快照同步进本仓库（除 ryxiang 自维护部分外，全部按上游覆盖） |
-| `../.github/workflows/sync-upstream-ryxiang.yml` | GitHub Actions 工作流：定时 / 手动触发「同步上游 → 重建模板 → 提交」 |
+| `../.github/workflows/sync-upstream-ryxiang.yml` | GitHub Actions 工作流：定时 / 手动触发「同步上游 → 重建模板与 Verge 脚本 → 提交」 |
 
 ## 自动流程
 

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -373,6 +374,14 @@ def main() -> int:
     for p, kind in outs:
         verify_template(p, kind)
         print("已生成并校验 %s" % p.relative_to(ROOT))
+
+    # 生成 Clash Verge 全局扩展脚本（INI 定制变更后 JS 自动同步）
+    r = subprocess.run(
+        [sys.executable, str(pathlib.Path(__file__).resolve().parent / "build_verge_script.py")],
+        cwd=str(ROOT),
+    )
+    if r.returncode != 0:
+        raise BuildError("生成 ryxiang/verge_global_script.js 失败")
     return 0
 
 
