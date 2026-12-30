@@ -11,7 +11,7 @@
 | `verge_global_script.js` | Clash Verge 全局脚本（自动生成，勿手改）：规则/策略组对齐 ryxiang 模板，含住宅链式、RX_ALL_NODES 展开、空组兑底、AI 两组住宅置顶；粘贴到 Verge → 全局扩展脚本使用 |
 | `build_yaml_template.py` | 从 `cfg/ryxiang_Clash.ini` 自动生成 mihomo 原生 YAML 手机模板 `ryxiang_mobile.yaml`（INI 变更后同步重建） |
 | `ryxiang_mobile.yaml` | 手机端（ClashBox / CMFA 等）直接导入的配置模板（自动生成，勿手改）：组用 mihomo 原生 filter/include-all，订阅走 proxy-providers（导入后编辑填机场订阅 URL），不依赖客户端内置转换器 |
-| `substore-rename.js` | Sub-Store 节点名称规范化脚本（合并版，勿手改）：基于上游 `script/sub-store/sub-store-node-name-normalizer.js`（ISO 3166 + CLDR 识别引擎）扩展机场前缀 `name` 与字段保留 `blkey`（支持 kw>替换词，幂等）；家宽输出「日本家宽 01」统一编号；未识别节点保持原名。上游更新 normalizer 时需手动合并 |
+| `substore-rename.js` | Sub-Store 节点处理脚本（合并版，勿手改）：基于上游 `script/sub-store/sub-store-node-name-normalizer.js`（ISO 3166 + CLDR 识别引擎）扩展：内置无用节点清理（默认开启，clean=false 关）、机场前缀 `name`、字段保留 `blkey`（支持 kw>替换词，幂等）；家宽输出「日本家宽 01」统一编号；未识别节点保持原名。上游更新 normalizer 时需手动合并 |
 | `sync_upstream.py` | 把上游快照同步进本仓库（除 ryxiang 自维护部分外，全部按上游覆盖） |
 | `../.github/workflows/sync-upstream-ryxiang.yml` | GitHub Actions 工作流：定时 / 手动触发「同步上游 → 重建模板与 Verge 脚本 → 提交」 |
 

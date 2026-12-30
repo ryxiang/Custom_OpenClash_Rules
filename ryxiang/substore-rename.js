@@ -4,8 +4,10 @@
  * 根据节点名称中的可靠地区证据，将已识别节点改为“中文地区名 + 编号”。
  * 带编号的家宽节点默认保留家宽标记和原编号。设置 preserve_residential=false 可关闭。
  * 设置 preferred_domain=true 可同时规范化无地区信息的优选域名节点。
- * 脚本只处理本地名称，不查询 IP、GeoIP 或远程接口，不删除节点，
- * 不改变节点顺序，也不修改名称以外的节点属性。
+ * ryxiang 扩展：内置无用节点清理（默认开启，clean=false 关闭），按关键词删除
+ * 机场信息页假节点；识别不到地区的节点保持原名（不丢弃）。
+ * 脚本只处理本地名称，不查询 IP、GeoIP 或远程接口，不改变节点顺序，
+ * 除清理外不修改名称以外的节点属性。
  *
  * 地区代码采用 ISO 3166-1。地区显示名和 alpha-3 映射根据 Unicode CLDR
  * 48.2.0（cldr-json 1aaabe99aa652d6f22ea488cf25baea46aa69b42）整理；
@@ -437,6 +439,26 @@ function collectRetain(originalName, blkeys) {
   return out
 }
 
+// ryxiang 扩展：无用节点清理关键词（信息页假节点直接删除）
+// 英文关键词不区分大小写；clean=false 参数可关闭清理
+const INFO_KEYWORDS = [
+  // 流量 / 到期信息
+  '流量', '剩余', '到期', '过期', '重置', '套餐',
+  // 官网 / 发布页
+  '官网', '网址', '网站', '发布', '首页',
+  // 引流 / 防失联
+  '群', '频道', '电报', 'TG', '失联', '公告', '通知',
+  // 商务 / 推广
+  '充值', '续费', '邀请', '返利', '工单', '客服', '反馈',
+  // 其他杂项
+  '过滤', 'filter', '测试', '版本', '订阅',
+]
+
+function hitInfoKeyword(name) {
+  const lower = String(name || '').toLowerCase()
+  return INFO_KEYWORDS.some(k => lower.includes(k.toLowerCase()))
+}
+
 function operator(proxies = []) {
   if (!Array.isArray(proxies) || proxies.length === 0) return []
 
@@ -449,6 +471,15 @@ function operator(proxies = []) {
   const blkeys = decodeArg(args?.blkey)
     ? decodeArg(args?.blkey).split('+').filter(s => s !== '')
     : []
+  // ryxiang 扩展：无用节点清理（默认开启，clean=false 关闭）
+  const cleanDisabled = args?.clean === false || args?.clean === 'false'
+  if (!cleanDisabled) {
+    const before = proxies.length
+    proxies = proxies.filter(p => p && p.name && !hitInfoKeyword(p.name))
+    const removed = before - proxies.length
+    if (removed > 0) console.log(`[无用节点清理] 删除 ${removed} 个，保留 ${proxies.length} 个`)
+    if (proxies.length === 0) return []
+  }
   const counters = new Map()
   return proxies.map(proxy => {
     const originalName = String(proxy && proxy.name != null ? proxy.name : '')
